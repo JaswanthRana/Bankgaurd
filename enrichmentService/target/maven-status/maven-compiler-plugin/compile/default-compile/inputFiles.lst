@@ -1,0 +1,12 @@
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\EnrichmentRequest.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\GeminiDecisionResponse.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\service\EnrichmentService.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\DecisionRequest.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\PreviousTransactionDTO.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\EnrichmentServiceApplication.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\controller\EnrichmentController.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\CustomerDTO.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\TransactionDTO.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\config\RestTemplateConfig.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\EnrichedTransactionDTO.java
+C:\Users\2485084\Documents\BankGaurd\enrichmentService\src\main\java\com\bankguard\enrichmentservice\dto\TransactionDecisionResponse.java
