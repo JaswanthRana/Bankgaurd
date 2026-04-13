@@ -10,4 +10,6 @@ import lombok.NoArgsConstructor;
 public class TransactionDecisionResponse {
     private EnrichedTransactionDTO enrichedTransaction;
     private GeminiDecisionResponse geminiDecision;
+    private boolean alertSent;  // true if alert was sent to AlertCaseService
 }
+

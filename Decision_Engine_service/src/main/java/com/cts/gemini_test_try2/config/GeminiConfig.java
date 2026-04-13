@@ -37,6 +37,8 @@ public class GeminiConfig {
 
     @Bean
     public Client geminiClient() {
+
+        System.out.println("---- GEMINI API KEY LOADED BY SPRING: [" + apiKey + "] ----");
         // Use the builder to explicitly set the key
         return Client.builder()
                 .apiKey(apiKey)

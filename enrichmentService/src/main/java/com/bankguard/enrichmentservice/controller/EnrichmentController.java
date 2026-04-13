@@ -64,6 +64,26 @@ public class EnrichmentController {
         }
     }
 
+    @PostMapping("/transaction/with-decision-and-alert")
+    public ResponseEntity<TransactionDecisionResponse> enrichTransactionWithDecisionAndAlert(@RequestBody EnrichmentRequest request) {
+        try {
+            // Validate input
+            if (request == null || request.getCurrentTransaction() == null) {
+                return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            }
+
+            // Complete enrichment and decision flow with conditional alert
+            TransactionDecisionResponse response = enrichmentService.enrichAndDecideWithConditionalAlert(request);
+            
+            return new ResponseEntity<>(response, HttpStatus.OK);
+
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
     @PostMapping("/validate/amount")
     public ResponseEntity<Boolean> validateAmount(@RequestParam Double amount) {
         try {

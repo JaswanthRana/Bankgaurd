@@ -1,6 +1,8 @@
 package com.bankguard.enrichmentservice.service;
 
 import com.bankguard.enrichmentservice.dto.*;
+import com.bankguard.enrichmentservice.client.AlertCaseClient;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -8,10 +10,14 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class EnrichmentService {
 
     @Autowired
     private RestTemplate restTemplate;
+
+    @Autowired
+    private AlertCaseClient alertCaseClient;
 
     private static final String DECISION_ENGINE_URL = "http://localhost:7002/api/gemini/analyze-transaction";
 
@@ -167,4 +173,79 @@ public class EnrichmentService {
         String ipPattern = "^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$";
         return ipAddress.matches(ipPattern);
     }
+
+    /**
+     * Complete enrichment and decision flow with conditional AlertCase routing
+     * 1. Enrich transaction (add customer info and previous transactions)
+     * 2. Convert to decision request
+     * 3. Get Gemini decision
+     * 4. If decision is "flagged" or "terminated" → send to AlertCaseService
+     * 5. If decision is "genuine" → return response without alerting
+     */
+    public TransactionDecisionResponse enrichAndDecideWithConditionalAlert(EnrichmentRequest request) {
+        // Step 1: Enrich transaction
+        log.info("Step 1: Enriching transaction for customer: {}", request.getCurrentTransaction().getCustomerId());
+        EnrichedTransactionDTO enrichedTransaction = enrichTransaction(request);
+
+        // Step 2: Convert to decision request
+        log.info("Step 2: Converting enriched transaction to decision request");
+        DecisionRequest decisionRequest = convertToDecisionRequest(enrichedTransaction);
+
+        // Step 3: Get Gemini decision
+        log.info("Step 3: Getting Gemini decision for transaction amount: {}", enrichedTransaction.getAmount());
+        GeminiDecisionResponse geminiDecision = getGeminiDecision(decisionRequest);
+        log.info("Step 3 Result: Gemini Decision = {}, Risk Score = {}", geminiDecision.getDecision(), geminiDecision.getRiskScore());
+
+        // Step 4: Create response with explicit alertSent = false by default
+        TransactionDecisionResponse response = new TransactionDecisionResponse();
+        response.setEnrichedTransaction(enrichedTransaction);
+        response.setGeminiDecision(geminiDecision);
+        response.setAlertSent(false);  // EXPLICITLY SET TO FALSE BY DEFAULT
+
+        // Step 5: Conditional AlertCase routing based on EXACT decision value
+        String decision = geminiDecision.getDecision();
+        String trimmedDecision = decision != null ? decision.trim().toLowerCase() : "";
+        log.info("Step 5: Decision received: '{}' → Trimmed & Lowercase: '{}'", decision, trimmedDecision);
+        
+        // ONLY send alert if decision is EXACTLY "flagged" or "terminated"
+        if ("flagged".equals(trimmedDecision) || "terminated".equals(trimmedDecision)) {
+            log.warn("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+            log.warn("FRAUD DETECTED - SENDING ALERT TO ALERTCASE SERVICE");
+            log.warn("Decision: {}, Risk Score: {}, Transaction ID: {}", 
+                    trimmedDecision, geminiDecision.getRiskScore(), enrichedTransaction.getTransactionId());
+            log.warn("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+            
+            // Create alert payload and send to AlertCaseService
+            AlertCasePayload alertPayload = new AlertCasePayload();
+            alertPayload.setEnrichedTransaction(enrichedTransaction);
+            alertPayload.setDecisionRequest(decisionRequest);
+            alertPayload.setGeminiDecision(geminiDecision);
+            alertPayload.setDecisionStatus(decision);
+            
+            // Set convenience fields for easier access
+            alertPayload.setGeminiRiskScore(geminiDecision.getRiskScore());
+            alertPayload.setTransactionId(enrichedTransaction.getTransactionId());
+            alertPayload.setCustomerName(enrichedTransaction.getCustomerName());
+            alertPayload.setAmount(enrichedTransaction.getAmount());
+
+            log.info("Sending alert payload to AlertCaseService...");
+            // Send to AlertCaseService
+            alertCaseClient.sendToAlertCase(alertPayload);
+            response.setAlertSent(true);  // ONLY SET TO TRUE IF ACTUALLY SENT
+            log.info("✓ Alert sent successfully to AlertCaseService. alertSent = true");
+            System.out.println("✓ FRAUD DETECTED - Alert sent to AlertCaseService");
+        } else {
+            log.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+            log.info("GENUINE TRANSACTION - NO ALERT NEEDED");
+            log.info("Decision: {} (not flagged/terminated)", trimmedDecision);
+            log.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+            // Decision is "genuine" or other - no alert sent
+            response.setAlertSent(false);  // EXPLICITLY CONFIRM FALSE
+            System.out.println("✓ Transaction approved as genuine - No alert to AlertCaseService");
+        }
+
+        log.info("Final Response: alertSent = {}, decision = {}", response.isAlertSent(), trimmedDecision);
+        return response;
+    }
 }
+

@@ -68,8 +68,8 @@ public class TransactionEnrichmentIntegrationService {
             enrichmentRequest.setCustomer(customerDTO);
             enrichmentRequest.setPreviousTransactions(previousTransactionsDTO);
 
-            // Send to Enrichment Service with Decision (includes Gemini analysis)
-            String enrichmentUrl = enrichmentServiceUrl + "/api/enrich/transaction/with-decision";
+            // Send to Enrichment Service with Decision and Alert routing (includes Gemini analysis and AlertCase routing)
+            String enrichmentUrl = enrichmentServiceUrl + "/api/enrich/transaction/with-decision-and-alert";
             Object enrichedResponse = restTemplate.postForObject(enrichmentUrl, enrichmentRequest, Object.class);
 
             return enrichedResponse;

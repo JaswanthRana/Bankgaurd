@@ -1,3 +1,5 @@
+com\bankguard\enrichmentservice\dto\AlertCasePayload.class
+com\bankguard\enrichmentservice\client\AlertCaseClient.class
 com\bankguard\enrichmentservice\dto\EnrichmentRequest.class
 com\bankguard\enrichmentservice\dto\CustomerDTO.class
 com\bankguard\enrichmentservice\dto\PreviousTransactionDTO.class
